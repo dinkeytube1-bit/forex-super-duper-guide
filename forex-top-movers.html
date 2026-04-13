@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX // TOP PAIR MOVERS</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:           #060a0d;
+    --surface:      #0b1016;
+    --surface2:     #0f1820;
+    --border:       #162030;
+    --border-hi:    #1e3a4a;
+    --accent:       #00e5ff;
+    --bull:         #00ff88;
+    --bull-dim:     #004d28;
+    --bear:         #ff3366;
+    --bear-dim:     #5c0020;
+    --gold:         #ffd060;
+    --text:         #b8cdd8;
+    --text-dim:     #3e5565;
+    --text-faint:   #182430;
+    --font-mono:    'Share Tech Mono', monospace;
+    --font-ui:      'Barlow Condensed', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-ui); min-height: 100vh; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px,
+      rgba(0,229,255,0.011) 2px, rgba(0,229,255,0.011) 4px);
+  }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 15px 28px; border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg,#0a1520 0%,var(--bg) 100%);
+    position: sticky; top: 0; z-index: 100; gap: 14px; flex-wrap: wrap;
+  }
+  .logo-mark {
+    font-size: 21px; font-weight: 900; letter-spacing: .12em;
+    color: var(--accent); text-shadow: 0 0 18px rgba(0,229,255,.4);
+  }
+  .logo-sub { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); letter-spacing: .2em; margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+  .tf-chips { display: flex; gap: 4px; }
+  .tf-chip {
+    font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em;
+    padding: 3px 8px; border: 1px solid var(--border); color: var(--text-dim);
+    transition: all .2s;
+  }
+  .tf-chip.loading { border-color: var(--gold); color: var(--gold); animation: blink 1s linear infinite; }
+  .tf-chip.active  { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,.06); }
+  .tf-chip.failed  { border-color: var(--text-faint); color: var(--text-faint); text-decoration: line-through; opacity:.5; }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+  @keyframes spin360 { to { transform: rotate(360deg); } }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  .market-pill { display: flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); letter-spacing: .1em; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); }
+  .dot.open  { background: var(--bull); box-shadow: 0 0 8px var(--bull); animation: blink 2s ease-in-out infinite; }
+  .dot.closed{ background: var(--bear); box-shadow: 0 0 6px var(--bear); }
+
+  .ts-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-faint); letter-spacing: .05em; }
+
+  .btn {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-dim); padding: 7px 14px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em;
+    cursor: pointer; transition: all .2s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,.05); }
+  .btn .ico { display: inline-block; }
+  .btn.spin .ico { animation: spin360 .7s linear infinite; }
+
+  /* TICKER */
+  .ticker-bar { overflow: hidden; border-bottom: 1px solid var(--border); background: rgba(0,0,0,.3); padding: 5px 0; }
+  .ticker-track { display: flex; width: max-content; animation: ticker 35s linear infinite; }
+  .ticker-track:hover { animation-play-state: paused; }
+  @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  .tick { display: flex; align-items: center; gap: 6px; padding: 0 18px; font-family: var(--font-mono); font-size: 10px; white-space: nowrap; border-right: 1px solid var(--border); }
+  .tick-pair { color: var(--text); letter-spacing: .06em; }
+  .t-bull { color: var(--bull); } .t-bear { color: var(--bear); } .t-neu { color: var(--text-dim); }
+
+  /* MAIN */
+  main { padding: 24px 28px; max-width: 1440px; margin: 0 auto; }
+
+  .closed-notice {
+    display: none; text-align: center; padding: 9px;
+    background: rgba(255,208,96,.06); border: 1px solid rgba(255,208,96,.25);
+    font-family: var(--font-mono); font-size: 10px; color: var(--gold);
+    letter-spacing: .1em; margin-bottom: 20px;
+  }
+  .closed-notice.show { display: block; }
+
+  .error-box {
+    display: none; padding: 14px 18px; margin-bottom: 18px;
+    background: rgba(255,51,102,.06); border: 1px solid rgba(255,51,102,.3);
+    font-family: var(--font-mono); font-size: 11px; color: var(--bear);
+    letter-spacing: .04em; line-height: 1.7;
+  }
+
+  /* LOADER */
+  .loader { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 260px; gap: 18px; }
+  .loader-ring { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: spin360 .9s linear infinite; }
+  .loader-txt { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); letter-spacing: .14em; }
+
+  /* SECTION HEADER */
+  .sh { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .sh-title { font-size: 10px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; }
+  .sh-line { flex: 1; height: 1px; background: var(--border); }
+  .sh-meta { font-family: var(--font-mono); font-size: 9px; color: var(--text-faint); letter-spacing: .12em; white-space: nowrap; }
+
+  /* HEATMAP */
+  .heatmap-wrap { overflow-x: auto; margin-bottom: 34px; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px; }
+  th { padding: 8px 10px; text-align: center; font-size: 9px; letter-spacing: .2em; color: var(--text-dim); border-bottom: 1px solid var(--border); font-weight: 400; text-transform: uppercase; }
+  th:first-child { text-align: left; }
+  td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--text-faint); transition: background .12s; }
+  td:first-child { text-align: left; font-family: var(--font-ui); font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: .04em; }
+  tr:hover td { background: rgba(255,255,255,.016); }
+  .hc { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 25px; font-size: 11px; font-weight: 700; }
+  .hc-s2 { color: var(--bull); background: rgba(0,255,136,.16); }
+  .hc-s1 { color: var(--bull); background: rgba(0,255,136,.07); }
+  .hc-n  { color: var(--text-dim); background: rgba(50,80,100,.07); }
+  .hc-w1 { color: var(--bear); background: rgba(255,51,102,.07); }
+  .hc-w2 { color: var(--bear); background: rgba(255,51,102,.16); }
+  .mc { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 25px; font-family: var(--font-ui); font-size: 13px; font-weight: 900; border: 1px solid transparent; }
+  .mc-bull { color: var(--bull); border-color: rgba(0,255,136,.35); background: rgba(0,255,136,.09); }
+  .mc-bear { color: var(--bear); border-color: rgba(255,51,102,.35); background: rgba(255,51,102,.09); }
+  .mc-mid  { color: var(--text-dim); border-color: var(--text-faint); }
+
+  /* PAIRS GRID */
+  .pairs-section { margin-bottom: 36px; }
+  .pairs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+
+  .pair-card {
+    background: var(--surface); border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+    animation: fadeUp .45s ease both; opacity: 0;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .pair-card:hover { border-color: var(--border-hi); box-shadow: 0 0 20px rgba(0,229,255,.045); }
+  .pair-card:nth-child(1){animation-delay:.04s} .pair-card:nth-child(2){animation-delay:.08s}
+  .pair-card:nth-child(3){animation-delay:.12s} .pair-card:nth-child(4){animation-delay:.16s}
+  .pair-card:nth-child(5){animation-delay:.20s} .pair-card:nth-child(6){animation-delay:.24s}
+  .pair-card:nth-child(7){animation-delay:.28s} .pair-card:nth-child(8){animation-delay:.32s}
+  .pair-card:nth-child(9){animation-delay:.36s}
+
+  /* Gold accent line for #1 */
+  .pair-card.rank1::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    box-shadow: 0 0 10px rgba(255,208,96,.5);
+  }
+
+  /* Card header */
+  .pc-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 15px 18px 13px; border-bottom: 1px solid var(--border);
+  }
+  .pc-name { font-size: 32px; font-weight: 900; letter-spacing: .07em; line-height: 1; }
+  .pc-base  { color: var(--bull); }
+  .pc-sep   { color: var(--text-faint); font-weight: 300; }
+  .pc-quote { color: var(--bear); }
+
+  .pc-rank {
+    display: flex; flex-direction: column; align-items: center;
+    font-family: var(--font-mono); font-size: 8px; color: var(--text-dim); letter-spacing: .1em;
+  }
+  .pc-rnum { font-family: var(--font-ui); font-size: 24px; font-weight: 900; line-height: 1; color: var(--text-dim); }
+  .rank1 .pc-rnum { color: var(--gold); }
+
+  /* Card body */
+  .pc-body { padding: 13px 18px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Score blocks */
+  .score-row { display: flex; gap: 7px; }
+  .score-half { flex: 1; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+  .score-half.bull-half { background: rgba(0,255,136,.05); border: 1px solid rgba(0,255,136,.12); }
+  .score-half.bear-half { background: rgba(255,51,102,.05); border: 1px solid rgba(255,51,102,.12); }
+  .sc-sym { font-size: 17px; font-weight: 900; line-height: 1; }
+  .sc-sym.bull { color: var(--bull); } .sc-sym.bear { color: var(--bear); }
+  .sc-val { font-family: var(--font-mono); font-size: 11px; }
+  .sc-val.bull { color: var(--bull); } .sc-val.bear { color: var(--bear); }
+  .sc-name { font-family: var(--font-mono); font-size: 8px; color: var(--text-dim); letter-spacing: .07em; }
+
+  /* Divergence bar */
+  .div-row { display: flex; align-items: center; gap: 10px; }
+  .div-lbl { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); letter-spacing: .1em; min-width: 68px; }
+  .div-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; position: relative; }
+  .div-bull { position: absolute; left: 50%; top: 0; height: 100%; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, var(--bull-dim), var(--bull)); width: 0; transition: width .9s cubic-bezier(.4,0,.2,1); }
+  .div-bear { position: absolute; right: 50%; top: 0; height: 100%; border-radius: 3px 0 0 3px; background: linear-gradient(90deg, var(--bear), var(--bear-dim)); width: 0; transition: width .9s cubic-bezier(.4,0,.2,1); }
+  .div-val { font-family: var(--font-mono); font-size: 11px; color: var(--gold); min-width: 30px; text-align: right; }
+
+  /* TF breakdown */
+  .tf-breakdown { display: flex; gap: 5px; }
+  .tf-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tf-col-lbl { font-family: var(--font-mono); font-size: 8px; color: var(--text-faint); letter-spacing: .06em; }
+  .tf-pip { width: 100%; height: 5px; border-radius: 2px; }
+  .tp-bull { background: var(--bull); }
+  .tp-bear { background: var(--bear); }
+  .tp-dim  { background: var(--text-faint); }
+
+  /* Agreement + signal */
+  .bottom-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .agree {
+    font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em;
+    padding: 3px 9px; border: 1px solid;
+  }
+  .ag-full { color: var(--bull); border-color: rgba(0,255,136,.4); background: rgba(0,255,136,.07); }
+  .ag-high { color: #80ffb8; border-color: rgba(128,255,184,.3); background: rgba(128,255,184,.05); }
+  .ag-med  { color: var(--gold); border-color: rgba(255,208,96,.35); background: rgba(255,208,96,.06); }
+  .ag-low  { color: var(--text-dim); border-color: var(--border); }
+  .signal  { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); letter-spacing: .05em; }
+  .s-b { color: var(--bull); } .s-r { color: var(--bear); }
+
+  /* FOOTER */
+  footer {
+    margin-top: 36px; padding: 16px 28px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: flex-start;
+    font-family: var(--font-mono); font-size: 9px; color: var(--text-faint);
+    letter-spacing: .07em; gap: 20px; flex-wrap: wrap;
+  }
+  footer a { color: var(--text-dim); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+
+  @media(max-width:680px) {
+    header { padding: 11px 14px; }
+    main { padding: 14px; }
+    .pairs-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo-mark">FX // TOP PAIR MOVERS</div>
+    <div class="logo-sub">CROSS-TIMEFRAME CONSENSUS ENGINE · M15 H1 H4 D1 W1</div>
+  </div>
+  <div class="header-right">
+    <div class="tf-chips">
+      <span class="tf-chip" id="chip-m15">M15</span>
+      <span class="tf-chip" id="chip-h1">H1</span>
+      <span class="tf-chip" id="chip-h4">H4</span>
+      <span class="tf-chip" id="chip-d1">D1</span>
+      <span class="tf-chip" id="chip-w1">W1</span>
+    </div>
+    <div class="market-pill">
+      <div class="dot" id="mDot"></div>
+      <span id="mTxt">CHECKING</span>
+    </div>
+    <span class="ts-label" id="tsLabel">—</span>
+    <button class="btn" id="rBtn" onclick="loadAll()">
+      <span class="ico">↻</span> REFRESH
+    </button>
+  </div>
+</header>
+
+<div class="ticker-bar" id="tickerBar" style="display:none">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<main>
+  <div class="closed-notice" id="closedNote">⚠ FOREX MARKET CLOSED — showing last available snapshot</div>
+  <div class="error-box" id="errBox"></div>
+
+  <div class="loader" id="loaderEl">
+    <div class="loader-ring"></div>
+    <div class="loader-txt" id="loaderTxt">FETCHING M15 · H1 · H4 · D1 · W1…</div>
+  </div>
+
+  <div id="mainContent" style="display:none">
+
+    <div class="heatmap-wrap">
+      <div class="sh">
+        <span class="sh-title">Strength Matrix</span>
+        <div class="sh-line"></div>
+        <span class="sh-meta" id="heatMeta">—</span>
+      </div>
+      <table id="heatTable"></table>
+    </div>
+
+    <div class="pairs-section">
+      <div class="sh">
+        <span class="sh-title">Top Pair Movers — Merged All Timeframes</span>
+        <div class="sh-line"></div>
+        <span class="sh-meta">STRONGEST BASE / WEAKEST QUOTE · RANKED BY TF AGREEMENT + DIVERGENCE</span>
+      </div>
+      <div class="pairs-grid" id="pairsGrid"></div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <div style="line-height:1.8">
+    DATA SOURCE: <a href="https://currencyquake.com" target="_blank">api.currencyquake.com</a> (free, no key) ·
+    8 MAJORS · 28 PAIRS · TIMEFRAMES: M15 (if available) H1 H4 D1 W1 ·
+    MERGED = AVG ACROSS ACTIVE TFs · PAIRS RANKED BY CROSS-TF AGREEMENT THEN DIVERGENCE ·
+    NOT FINANCIAL ADVICE — INFORMATIONAL ONLY
+  </div>
+  <div style="text-align:right;line-height:1.8">FX // TOP PAIR MOVERS<br>AUTO-REFRESH 60s</div>
+</footer>
+
+<script>
+/* =================================================================
+   CONFIG
+================================================================= */
+const API_BASE = 'https://api.currencyquake.com';
+const ALL_TFS  = ['m15','h1','h4','d1','w1'];
+const TF_LBL   = { m15:'M15', h1:'H1', h4:'H4', d1:'D1', w1:'W1' };
+
+const NAMES = {
+  USD:'US DOLLAR', EUR:'EURO',    GBP:'POUND',
+  JPY:'YEN',       AUD:'AUD',     CAD:'CAD',
+  CHF:'CHF',       NZD:'NZD'
+};
+const MAJORS = Object.keys(NAMES);
+
+/* =================================================================
+   STATE
+================================================================= */
+let normData   = {};  // { tf: { CUR: 0-100 } }
+let activeTFs  = [];
+let merged     = {};  // { CUR: 0-100 }
+
+/* =================================================================
+   HELPERS
+================================================================= */
+const $  = id => document.getElementById(id);
+
+function chipSet(tf, state) {
+  const el = $('chip-'+tf);
+  if (el) el.className = 'tf-chip ' + state;
+}
+
+function setLoader(v, txt) {
+  $('loaderEl').style.display = v ? 'flex' : 'none';
+  $('mainContent').style.display = v ? 'none' : 'block';
+  if (txt) $('loaderTxt').textContent = txt;
+}
+
+function setErr(msg) {
+  const b = $('errBox');
+  b.style.display = msg ? 'block' : 'none';
+  if (msg) b.innerHTML = msg;
+}
+
+/* =================================================================
+   FETCH + PARSE
+================================================================= */
+async function fetchTF(tf) {
+  const r = await fetch(`${API_BASE}/symbols/${tf}/`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return parse(await r.json());
+}
+
+function parse(raw) {
+  const out = {};
+  if (Array.isArray(raw)) {
+    raw.forEach(d => {
+      const k = String(d.symbol||d.currency||d.name||'').toUpperCase();
+      const v = parseFloat(d.strength ?? d.value ?? d.score ?? 0);
+      if (k) out[k] = v;
+    });
+  } else if (raw && typeof raw === 'object') {
+    Object.entries(raw).forEach(([k,v]) => {
+      const key = k.toUpperCase();
+      const val = typeof v === 'object' ? parseFloat(v.strength ?? v.value ?? 0) : parseFloat(v);
+      out[key] = val;
+    });
+  }
+  return out;
+}
+
+function normalise(rawMap) {
+  const vals = MAJORS.map(c => rawMap[c] ?? 0);
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  const out = {};
+  MAJORS.forEach(c => {
+    const r = rawMap[c] ?? 0;
+    out[c] = mx === mn ? 50 : Math.round(((r - mn)/(mx - mn))*100);
+  });
+  return out;
+}
+
+async function checkMarket() {
+  try {
+    const r = await fetch(`${API_BASE}/market-status/`);
+    const d = await r.json();
+    const open = d === true || d?.open === true || d?.market_open === true;
+    $('mDot').className = 'dot ' + (open ? 'open' : 'closed');
+    $('mTxt').textContent = open ? 'MARKET OPEN' : 'MARKET CLOSED';
+    $('closedNote').classList.toggle('show', !open);
+  } catch {
+    $('mTxt').textContent = 'STATUS N/A';
+  }
+}
+
+/* =================================================================
+   MAIN LOAD
+================================================================= */
+async function loadAll() {
+  const btn = $('rBtn');
+  btn.classList.add('spin');
+  setLoader(true, 'FETCHING M15 · H1 · H4 · D1 · W1…');
+  setErr('');
+  ALL_TFS.forEach(tf => chipSet(tf,'loading'));
+  normData = {}; activeTFs = []; merged = {};
+
+  try {
+    await checkMarket();
+
+    const results = await Promise.allSettled(ALL_TFS.map(fetchTF));
+
+    results.forEach((res, i) => {
+      const tf = ALL_TFS[i];
+      if (res.status === 'fulfilled' && Object.keys(res.value).length > 0) {
+        normData[tf] = normalise(res.value);
+        activeTFs.push(tf);
+        chipSet(tf, 'active');
+      } else {
+        chipSet(tf, 'failed');
+        if (tf !== 'm15') console.warn(`TF ${tf} failed:`, res.reason);
+      }
+    });
+
+    if (activeTFs.length === 0) throw new Error('All timeframes failed — CORS may be blocking requests');
+
+    $('heatMeta').textContent = activeTFs.map(t => TF_LBL[t]).join(' · ') + ' → MERGED';
+
+    // Merged score = average of all active TFs
+    MAJORS.forEach(c => {
+      const sum = activeTFs.reduce((a, tf) => a + (normData[tf][c] ?? 0), 0);
+      merged[c] = Math.round(sum / activeTFs.length);
+    });
+
+    render();
+    $('tsLabel').textContent = 'UPDATED ' + new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    setLoader(false);
+
+  } catch (err) {
+    setLoader(false);
+    setErr(`⚠ LIVE DATA UNAVAILABLE — ${err.message}<br>
+      Showing demo data. <strong>To fix:</strong> serve this file via a local server instead of opening as file://<br>
+      Run: <code style="color:var(--gold)">python3 -m http.server 8000</code> then open <code style="color:var(--gold)">http://localhost:8000</code>`);
+    runDemo();
+  }
+  btn.classList.remove('spin');
+}
+
+/* =================================================================
+   DEMO FALLBACK
+================================================================= */
+function runDemo() {
+  const demo = {
+    m15:{ USD:71,EUR:44,GBP:60,JPY:29,AUD:64,CAD:54,CHF:41,NZD:36 },
+    h1: { USD:72,EUR:45,GBP:58,JPY:31,AUD:62,CAD:55,CHF:40,NZD:37 },
+    h4: { USD:68,EUR:42,GBP:61,JPY:28,AUD:65,CAD:52,CHF:44,NZD:40 },
+    d1: { USD:74,EUR:48,GBP:56,JPY:25,AUD:60,CAD:57,CHF:38,NZD:32 },
+    w1: { USD:70,EUR:50,GBP:54,JPY:20,AUD:63,CAD:53,CHF:42,NZD:28 },
+  };
+  activeTFs = [...ALL_TFS];
+  ALL_TFS.forEach(tf => { normData[tf] = normalise(demo[tf]); chipSet(tf,'active'); });
+  $('heatMeta').textContent = 'M15 · H1 · H4 · D1 · W1 → MERGED  ⚠ DEMO';
+  MAJORS.forEach(c => {
+    merged[c] = Math.round(activeTFs.reduce((a,tf) => a + normData[tf][c], 0) / activeTFs.length);
+  });
+  $('tsLabel').textContent = 'DEMO MODE';
+  render();
+}
+
+/* =================================================================
+   RENDER
+================================================================= */
+function render() {
+  renderHeatmap();
+  renderPairs();
+  renderTicker();
+}
+
+/* -- HEATMAP -- */
+function hcCls(v) {
+  if (v >= 75) return 'hc-s2';
+  if (v >= 55) return 'hc-s1';
+  if (v <= 25) return 'hc-w2';
+  if (v <= 45) return 'hc-w1';
+  return 'hc-n';
+}
+function mcCls(v) {
+  if (v >= 60) return 'mc-bull';
+  if (v <= 40) return 'mc-bear';
+  return 'mc-mid';
+}
+
+function renderHeatmap() {
+  const sorted = [...MAJORS].sort((a,b) => merged[b]-merged[a]);
+  let h = `<thead><tr><th>CCY</th>${activeTFs.map(tf=>`<th>${TF_LBL[tf]}</th>`).join('')}<th>MERGED</th><th>#</th></tr></thead><tbody>`;
+  sorted.forEach((c,i) => {
+    h += `<tr>
+      <td>${c}</td>
+      ${activeTFs.map(tf=>`<td><span class="hc ${hcCls(normData[tf][c])}">${normData[tf][c]}</span></td>`).join('')}
+      <td><span class="mc ${mcCls(merged[c])}">${merged[c]}</span></td>
+      <td style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim)">${i+1}</td>
+    </tr>`;
+  });
+  $('heatTable').innerHTML = h + '</tbody>';
+}
+
+/* -- BUILD PAIRS -- */
+function buildPairs() {
+  const sorted = [...MAJORS].sort((a,b) => merged[b]-merged[a]);
+  const top4 = sorted.slice(0,4);
+  const bot4 = [...sorted].reverse().slice(0,4);
+
+  const all = [];
+  top4.forEach(base => {
+    bot4.forEach(quote => {
+      if (base === quote) return;
+      const div = merged[base] - merged[quote];
+      if (div <= 0) return;
+      // Count TFs where base strictly outperforms quote
+      const agrees = activeTFs.filter(tf => (normData[tf][base]??50) > (normData[tf][quote]??50)).length;
+      all.push({ base, quote, div, agrees, total: activeTFs.length,
+                 bs: merged[base], qs: merged[quote] });
+    });
+  });
+
+  // Sort: TF agreement first (more = better), then divergence
+  all.sort((a,b) => b.agrees !== a.agrees ? b.agrees-a.agrees : b.div-a.div);
+
+  // Deduplicate: each currency max 2x as base or quote
+  const bc={}, qc={};
+  return all.filter(p => {
+    if ((bc[p.base]||0) >= 2 || (qc[p.quote]||0) >= 2) return false;
+    bc[p.base] = (bc[p.base]||0)+1;
+    qc[p.quote] = (qc[p.quote]||0)+1;
+    return true;
+  }).slice(0,9);
+}
+
+function agreeInfo(agrees, total) {
+  const r = total ? agrees/total : 0;
+  if (r === 1)   return ['ag-full', `★ ${agrees}/${total} TF FULL AGREE`];
+  if (r >= 0.75) return ['ag-high', `◆ ${agrees}/${total} TF AGREE`];
+  if (r >= 0.5)  return ['ag-med',  `◇ ${agrees}/${total} TF AGREE`];
+  return              ['ag-low',  `○ ${agrees}/${total} TF AGREE`];
+}
+
+/* -- RENDER PAIRS -- */
+function renderPairs() {
+  const pairs = buildPairs();
+  const grid = $('pairsGrid');
+
+  grid.innerHTML = pairs.map((p,i) => {
+    const [aCls, aTxt] = agreeInfo(p.agrees, p.total);
+
+    // Per-TF pip colour: green if base > quote, red if quote > base, grey if close
+    const pips = activeTFs.map(tf => {
+      const diff = (normData[tf][p.base]??50) - (normData[tf][p.quote]??50);
+      return diff >= 12 ? 'tp-bull' : diff <= -12 ? 'tp-bear' : 'tp-dim';
+    });
+
+    return `<div class="pair-card ${i===0?'rank1':''}">
+      <div class="pc-head">
+        <div class="pc-name">
+          <span class="pc-base">${p.base}</span><span class="pc-sep">/</span><span class="pc-quote">${p.quote}</span>
+        </div>
+        <div class="pc-rank">
+          <span class="pc-rnum">${i+1}</span>
+          <span>RANK</span>
+        </div>
+      </div>
+      <div class="pc-body">
+
+        <div class="score-row">
+          <div class="score-half bull-half">
+            <div class="sc-sym bull">${p.base}</div>
+            <div class="sc-val bull">${p.bs} / 100</div>
+            <div class="sc-name">${NAMES[p.base]||''}</div>
+          </div>
+          <div class="score-half bear-half">
+            <div class="sc-sym bear">${p.quote}</div>
+            <div class="sc-val bear">${p.qs} / 100</div>
+            <div class="sc-name">${NAMES[p.quote]||''}</div>
+          </div>
+        </div>
+
+        <div class="div-row">
+          <span class="div-lbl">DIVERGENCE</span>
+          <div class="div-track">
+            <div class="div-bull" id="db${i}"></div>
+            <div class="div-bear" id="dr${i}"></div>
+          </div>
+          <span class="div-val">${p.div}pts</span>
+        </div>
+
+        <div class="tf-breakdown">
+          ${activeTFs.map((tf,ti) => `
+            <div class="tf-col">
+              <div class="tf-col-lbl">${TF_LBL[tf]}</div>
+              <div class="tf-pip ${pips[ti]}"></div>
+            </div>`).join('')}
+        </div>
+
+        <div class="bottom-row">
+          <span class="agree ${aCls}">${aTxt}</span>
+          <span class="signal"><span class="s-b">▲ BUY ${p.base}</span> · <span class="s-r">▼ SELL ${p.quote}</span></span>
+        </div>
+
+      </div>
+    </div>`;
+  }).join('');
+
+  // Animate divergence bars
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    pairs.forEach((p,i) => {
+      const pct = Math.min(p.div/2, 46);
+      const db = $(`db${i}`), dr = $(`dr${i}`);
+      if (db) db.style.width = pct + '%';
+      if (dr) dr.style.width = pct + '%';
+    });
+  }));
+}
+
+/* -- TICKER -- */
+function renderTicker() {
+  const pairs = buildPairs();
+  const items = pairs.map(p => `
+    <span class="tick">
+      <span class="tick-pair">${p.base}/${p.quote}</span>
+      <span class="t-bull">+${p.div}pts</span>
+    </span>`).join('');
+  $('tickerTrack').innerHTML = items + items;
+  $('tickerBar').style.display = 'block';
+}
+
+/* =================================================================
+   AUTO-REFRESH + BOOT
+================================================================= */
+setInterval(() => { if (!document.hidden) loadAll(); }, 60000);
+loadAll();
+</script>
+
+</body>
+</html>
